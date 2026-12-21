@@ -45,10 +45,12 @@
   const cache=new Map();          // collection -> Map(id -> data)
   /* un solo collegamento in tempo reale: non si riapre mentre si sta ancora aprendo,
      e gli avvisi dei collegamenti vecchi (già chiusi) vengono ignorati */
-  let channel=null,chanState='idle',chanGen=0,chanRetry=null;
+  let channel=null,chanState='idle',chanGen=0,chanRetry=null,pendingFail=null,hadGap=false;
+  const GRACE_MS=5000;  /* uno scollegamento più breve di così (tipico all'apertura) non viene mostrato */
   const snapOf=c=>{const m=cache.get(c)||new Map();return {docs:[...m.entries()].map(([id,d])=>({id,data:()=>d}))}};
   const emit=c=>{const s=listeners.get(c);if(s)for(const l of s)try{l.cb(snapOf(c))}catch(e){console.error(e)}};
   const fail=(c,err)=>{const s=listeners.get(c);if(s)for(const l of s)try{l.err&&l.err(err)}catch(e){}};
+  function resync(){for(const c of [...listeners.keys()])loadCollection(c).then(()=>emit(c)).catch(()=>{})}
   function ensureChannel(force){
     if(!force&&channel&&(chanState==='ok'||chanState==='connecting'))return;
     if(chanRetry){clearTimeout(chanRetry);chanRetry=null}
@@ -62,11 +64,17 @@
       emit(row.collection);
     }).subscribe(st=>{
       if(gen!==chanGen)return;
-      if(st==='SUBSCRIBED'){chanState='ok';return}
+      if(st==='SUBSCRIBED'){
+        chanState='ok';
+        if(pendingFail){clearTimeout(pendingFail);pendingFail=null}
+        if(hadGap){hadGap=false;resync()}  /* recupera le modifiche arrivate durante lo scollegamento */
+        return;
+      }
       if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
         if(chanState==='error')return;
-        chanState='error';const e=new Error('connessione in tempo reale persa ('+st+')');for(const c of listeners.keys())fail(c,e);
-        chanRetry=setTimeout(()=>{chanRetry=null;if(chanState==='error')ensureChannel(true)},3000);
+        chanState='error';hadGap=true;
+        if(!pendingFail)pendingFail=setTimeout(()=>{pendingFail=null;if(chanState!=='ok'){const e=new Error('connessione in tempo reale persa ('+st+')');for(const c of listeners.keys())fail(c,e)}},GRACE_MS);
+        chanRetry=setTimeout(()=>{chanRetry=null;if(chanState==='error')ensureChannel(true)},1500);
       }
     });
   }
