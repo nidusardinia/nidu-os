@@ -1,0 +1,26 @@
+/* Nidu OS · versione web: accesso, account, schermi con notch */
+#gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:#2B5550}
+#gate .gcard{width:min(400px,100%);background:var(--card);color:var(--ink);border-radius:20px;padding:28px 26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+#gate .glogo{width:120px;height:42px;color:var(--teal2);display:block;margin:0 0 14px}
+#gate h1{font:700 22px/1.2 Inter;letter-spacing:-.02em;margin:0 0 4px}
+#gate .gsub{color:var(--mut);margin:0 0 18px;font-size:14.5px}
+#gate label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 12px}
+#gate input{display:block;width:100%;margin-top:6px;font-size:16px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#gate .gbtn{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:600 16px Inter;margin-top:4px;cursor:pointer}
+#gate .gbtn:disabled{opacity:.7}
+#gate .gmsg{min-height:20px;color:var(--late);font-size:13.5px;margin:10px 0 0}
+#gate .glink{border:0;background:none;color:var(--teal2);font-weight:600;padding:8px 0;cursor:pointer;font-size:14px}
+#gate .gfile{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--ink);cursor:pointer}
+#gate .gfile input{margin:10px auto 0;min-height:0;border:0;background:none;padding:0;width:auto}
+#acct{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+#acct:empty{display:none}
+#acct button,.macct button{border:0;background:none;color:var(--mut);font-size:12.5px;text-align:left;padding:5px 2px;cursor:pointer}
+#acct button:hover,.macct button:hover{color:var(--ink)}
+.macct{display:flex;gap:16px;margin-top:10px}
+html.folded #acct{display:none}
+/* app installata sul telefono: spazio per notch e barra di stato */
+@supports(padding:env(safe-area-inset-top)){
+  .mtop{padding-top:calc(10px + env(safe-area-inset-top))}
+  .panel{padding-top:env(safe-area-inset-top)}
+  #gate{padding-top:calc(24px + env(safe-area-inset-top))}
+}

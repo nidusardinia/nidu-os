@@ -1,0 +1,7 @@
+_site/
+# i test contengono una copia dei dati reali: restano fuori dall'archivio pubblico
+tests/
+__pycache__/
+.DS_Store
+# copie dei dati: non vanno mai su GitHub
+NiduOS-dati-*.json
