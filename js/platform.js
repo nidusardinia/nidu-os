@@ -43,22 +43,31 @@
   /* ---------- database con l'interfaccia di Claude ---------- */
   const listeners=new Map();      // collection -> Set<{cb,err}>
   const cache=new Map();          // collection -> Map(id -> data)
-  let channel=null,chanOk=false;
+  /* un solo collegamento in tempo reale: non si riapre mentre si sta ancora aprendo,
+     e gli avvisi dei collegamenti vecchi (già chiusi) vengono ignorati */
+  let channel=null,chanState='idle',chanGen=0,chanRetry=null;
   const snapOf=c=>{const m=cache.get(c)||new Map();return {docs:[...m.entries()].map(([id,d])=>({id,data:()=>d}))}};
   const emit=c=>{const s=listeners.get(c);if(s)for(const l of s)try{l.cb(snapOf(c))}catch(e){console.error(e)}};
   const fail=(c,err)=>{const s=listeners.get(c);if(s)for(const l of s)try{l.err&&l.err(err)}catch(e){}};
-  function ensureChannel(){
-    if(channel&&chanOk)return;
-    if(channel){try{sb.removeChannel(channel)}catch(e){}channel=null}
-    chanOk=false;
-    channel=sb.channel('nidu-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+  function ensureChannel(force){
+    if(!force&&channel&&(chanState==='ok'||chanState==='connecting'))return;
+    if(chanRetry){clearTimeout(chanRetry);chanRetry=null}
+    if(channel){const old=channel;channel=null;try{sb.removeChannel(old)}catch(e){}}
+    const gen=++chanGen;chanState='connecting';
+    channel=sb.channel('nidu-docs-'+gen).on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+      if(gen!==chanGen)return;
       const row=p.eventType==='DELETE'?p.old:p.new;if(!row||!row.collection)return;
       const m=cache.get(row.collection);if(!m)return;
       if(p.eventType==='DELETE')m.delete(row.id);else m.set(row.id,Object.freeze({...(row.data||{})}));
       emit(row.collection);
     }).subscribe(st=>{
-      if(st==='SUBSCRIBED'){chanOk=true;return}
-      if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){chanOk=false;const e=new Error('connessione in tempo reale persa ('+st+')');for(const c of listeners.keys())fail(c,e)}
+      if(gen!==chanGen)return;
+      if(st==='SUBSCRIBED'){chanState='ok';return}
+      if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
+        if(chanState==='error')return;
+        chanState='error';const e=new Error('connessione in tempo reale persa ('+st+')');for(const c of listeners.keys())fail(c,e);
+        chanRetry=setTimeout(()=>{chanRetry=null;if(chanState==='error')ensureChannel(true)},3000);
+      }
     });
   }
   async function loadCollection(c){
@@ -145,7 +154,7 @@
         closeGate();paintAcct();resolve();};
       sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){newPasswordForm();return}if(s){session=s;if(s.access_token)sb.realtime.setAuth(s.access_token);go(s)}});
       const {data}=await sb.auth.getSession();if(data.session)go(data.session);else if(!/type=recovery/.test(location.hash))loginForm();
-      window.addEventListener('online',()=>{chanOk=false;ensureChannel()});
+      window.addEventListener('online',()=>ensureChannel(true));
     });
     return authWait;
   }
