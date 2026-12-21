@@ -5,6 +5,6 @@
      dalle regole del database, che permettono l'accesso solo all'account di Nidu).
    NON inserire mai qui la chiave «service_role». */
 window.NIDU_CONFIG=window.NIDU_CONFIG||{
-  supabaseUrl:'',
-  supabaseAnonKey:''
+  supabaseUrl:'https://dgupxqeewttwhhszwagy.supabase.co',
+  supabaseAnonKey:'sb_publishable_OaHzvMVMFrtSOXDPl3rAqg_8aoXPp5X'
 };
