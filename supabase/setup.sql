@@ -55,6 +55,16 @@ begin
   if not found then raise exception 'not found: %/%', p_collection, p_id using errcode = 'P0002'; end if;
 end $$;
 
+-- Permessi espliciti per l'API (il progetto non li concede in automatico alle tabelle nuove).
+-- Le regole di sicurezza qui sopra decidono comunque CHI può leggere e scrivere.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.members to authenticated;
+grant execute on function public.doc_update(text, text, jsonb) to authenticated;
+grant execute on function public.is_member() to authenticated;
+revoke all on public.docs from anon;
+revoke all on public.members from anon;
+
 -- 4. Sincronizzazione in tempo reale
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='docs') then
