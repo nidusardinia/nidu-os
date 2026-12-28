@@ -24,3 +24,12 @@ html.folded #acct{display:none}
   .panel{padding-top:env(safe-area-inset-top)}
   #gate{padding-top:calc(24px + env(safe-area-inset-top))}
 }
+
+/* finestre «Nuovo» sul telefono: pulsanti che non sbordano, data larga quanto gli altri campi */
+.dacts .btn{white-space:normal;line-height:1.2}
+@media(max-width:600px){
+  .dacts .btn{flex:1 1 0;min-width:0}
+  .dacts .btn[value=more]{order:3;flex-basis:100%}
+}
+input[type=date],input[type=time],input[type=datetime-local]{min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
