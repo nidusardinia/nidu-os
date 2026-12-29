@@ -10,14 +10,24 @@ function calItems(from,to){
   const C=UI.cal,inA=x=>C.areas.has(areaOf(x)),inW=o=>C.who==='all'||o===C.who||o==='E'||!o,out=[];
   L('events').forEach(e=>{if(e.date>=from&&e.date<=to&&inA(e)&&inW(e.owner))out.push({k:'events',id:e.id,date:e.date,from:e.from,to:e.to,title:e.title||'Evento',a:areaOf(e),drag:1})});
   L('tasks').forEach(x=>{if(x.due&&x.due>=from&&x.due<=to&&inA(x)&&inW(x.owner))out.push({k:'tasks',id:x.id,date:x.due,from:x.time,to:x.time?mtt(Math.min(tmin(x.time)+30,1439)):'',title:x.title||'Senza titolo',a:areaOf(x),done:isDone(x),drag:1})});
-  L('properties').forEach(p=>{if(OPEN_ST.includes(p.stage)&&p.nextDate&&p.nextDate>=from&&p.nextDate<=to&&C.areas.has('property')&&inW(p.owner))out.push({k:'properties',id:p.id,date:p.nextDate,title:'Follow-up: '+(p.name||'immobile'),a:'property',fu:1,drag:1})});
-  L('partners').forEach(p=>{if(XOPEN.includes(p.stage||'individuato')&&p.nextDate&&p.nextDate>=from&&p.nextDate<=to&&C.areas.has('esperienze')&&inW(p.owner))out.push({k:'partners',id:p.id,date:p.nextDate,title:'Follow-up: '+(p.name||'partner'),a:'esperienze',fu:1,drag:1})});
-  L('contents').forEach(c=>{if(c.pubDate&&c.pubDate>=from&&c.pubDate<=to&&C.areas.has('marketing')&&inW(c.owner))out.push({k:'contents',id:c.id,date:c.pubDate,from:c.pubTime,to:c.pubTime?mtt(Math.min(tmin(c.pubTime)+30,1439)):'',title:'Pubblicazione: '+(c.title||'contenuto'),a:'marketing',done:c.status==='pubblicato',drag:1})});
-  L('obligations').forEach(o=>{if(o.due&&o.due>=from&&o.due<=to&&C.areas.has('amministrazione')&&inW(o.owner))out.push({k:'obligations',id:o.id,date:o.due,title:'Scadenza: '+(o.title||'adempimento'),a:'amministrazione',done:o.status==='done',drag:1})});
+  L('properties').forEach(p=>{if(OPEN_ST.includes(p.stage)&&p.nextDate&&p.nextDate>=from&&p.nextDate<=to&&C.areas.has('property')&&inW(p.owner))out.push({k:'properties',id:p.id,date:p.nextDate,title:(p.name||'immobile'),a:'property',fu:1,drag:1})});
+  L('partners').forEach(p=>{if(XOPEN.includes(p.stage||'individuato')&&p.nextDate&&p.nextDate>=from&&p.nextDate<=to&&C.areas.has('esperienze')&&inW(p.owner))out.push({k:'partners',id:p.id,date:p.nextDate,title:(p.name||'partner'),a:'esperienze',fu:1,drag:1})});
+  L('contents').forEach(c=>{if(c.pubDate&&c.pubDate>=from&&c.pubDate<=to&&C.areas.has('marketing')&&inW(c.owner))out.push({k:'contents',id:c.id,date:c.pubDate,from:c.pubTime,to:c.pubTime?mtt(Math.min(tmin(c.pubTime)+30,1439)):'',title:(c.title||'contenuto'),a:'marketing',done:c.status==='pubblicato',drag:1})});
+  L('obligations').forEach(o=>{if(o.due&&o.due>=from&&o.due<=to&&C.areas.has('amministrazione')&&inW(o.owner))out.push({k:'obligations',id:o.id,date:o.due,title:(o.title||'adempimento'),a:'amministrazione',done:o.status==='done',drag:1})});
   for(let d=from;d<=to;d=addD(d,1))L('routines').forEach(r=>{if((r.freq!=='d'||UI.cal.mode==='day'||(UI.cal.mode==='agenda'&&d===today()))&&rOccurs(r,d)&&inA(r)&&inW(r.owner))out.push({k:'routines',id:r.id,date:d,title:r.name,a:areaOf(r),done:rDone(r,d)})});
   return out;
 }
-const chip=i=>`<button class="ci ${i.k==='events'&&i.from?'ev':''} ${i.done?'d':''} ${i.fu?'fu':''}" style="--a:${acol(i.a)}" ${i.k==='routines'?`data-a="editroutine" data-id="${esc(i.id)}" data-rday="${esc(i.date)}"`:`data-open="${i.k}:${esc(i.id)}"`} ${i.drag?`draggable="true" data-drag="${i.k}:${esc(i.id)}"`:''}>${i.from?esc(i.from)+' ':''}${i.k==='tasks'?'☐ ':''}${esc(i.title)}</button>`;
+/* calendario: colori vivaci per area e tre tipi ben distinti
+   - appuntamento (eventi): blocco pieno colorato
+   - promemoria (attività, scadenze, follow-up, pubblicazioni): icona + testo, senza riempimento
+   - routine: discrete */
+const CAL_COL={property:'#0B8043',esperienze:'#F4511E',marketing:'#8E24AA',amministrazione:'#3F51B5',generale:'#616161'};
+const CAL_COL_D={property:'#33B679',esperienze:'#FF7043',marketing:'#BA68C8',amministrazione:'#7986CB',generale:'#9E9E9E'};
+const ccol=a=>(isDark()?CAL_COL_D:CAL_COL)[a]||(isDark()?CAL_COL_D:CAL_COL).generale;
+const ckind=i=>i.k==='events'?'ev':i.k==='routines'?'rt':'rem';
+const cico=i=>i.k==='tasks'?(i.done?'✓':'○'):i.k==='obligations'?'⚑':i.fu?'☎':i.k==='contents'?'✎':i.k==='routines'?'↻':'';
+const corder=(a,b)=>(ckind(a)==='ev'?0:ckind(a)==='rem'?1:2)-(ckind(b)==='ev'?0:ckind(b)==='rem'?1:2)||(a.from||'00').localeCompare(b.from||'00');
+const chip=i=>{const k=ckind(i),ic=cico(i);return `<button class="ci c-${k} ${i.done?'d':''}" style="--a:${ccol(i.a)}" title="${esc(({ev:'Appuntamento',rem:'Promemoria',rt:'Routine'})[k]+': '+i.title)}" ${i.k==='routines'?`data-a="editroutine" data-id="${esc(i.id)}" data-rday="${esc(i.date)}"`:`data-open="${i.k}:${esc(i.id)}"`} ${i.drag?`draggable="true" data-drag="${i.k}:${esc(i.id)}"`:''}>${ic?`<span class="cic">${ic}</span>`:''}${i.from?`<span class="ctm">${esc(i.from)}</span>`:''}<span class="ctx">${esc(i.title)}</span></button>`};
 function calRange(){const C=UI.cal;if(C.mode==='day')return [C.date,C.date];if(C.mode==='week'){const s=addD(C.date,-dowI(C.date));return [s,addD(s,6)]}
   if(C.mode==='month'){const d=pd(C.date),f=ymd(new Date(d.getFullYear(),d.getMonth(),1)),s=addD(f,-dowI(f));return [s,addD(s,41)]}return [C.date,addD(C.date,30)]}
 function vCalendar(){
@@ -25,25 +35,26 @@ function vCalendar(){
   const title=C.mode==='month'?`${MONTHS[d.getMonth()]} ${d.getFullYear()}`:C.mode==='week'?`${fmt(from)} – ${fmt(to)}`:C.mode==='day'?fmtLong(C.date):`Da ${fmt(from)}`;
   let body='';
   if(C.mode==='month'){const m=d.getMonth();let cells='';
-    for(let i=0;i<42;i++){const k=addD(from,i),dd=pd(k);if(i===35&&dd.getMonth()!==m)break;const it=items.filter(x=>x.date===k).sort((a,b)=>(a.from||'00').localeCompare(b.from||'00'));
+    for(let i=0;i<42;i++){const k=addD(from,i),dd=pd(k);if(i===35&&dd.getMonth()!==m)break;const it=items.filter(x=>x.date===k).sort(corder);
       cells+=`<div class="dc ${dd.getMonth()!==m?'out':''} ${k===today()?'now':''}" data-day="${k}" data-a="qday" data-v="${k}"><span class="dn">${dd.getDate()}</span>${it.slice(0,4).map(chip).join('')}${it.length>4?`<button class="ci" style="--a:#999" data-a="goday" data-v="${k}">+${it.length-4} altri</button>`:''}</div>`}
     body=`<div class="calwrap"><div class="mgrid">${DSH.map(x=>`<div class="dh">${x}</div>`).join('')}${cells}</div></div>`}
-  else if(C.mode==='agenda'){const days=[];for(let k=from;k<=to;k=addD(k,1)){const it=items.filter(x=>x.date===k).sort((a,b)=>(a.from||'00').localeCompare(b.from||'00'));if(it.length)days.push([k,it])}
+  else if(C.mode==='agenda'){const days=[];for(let k=from;k<=to;k=addD(k,1)){const it=items.filter(x=>x.date===k).sort(corder);if(it.length)days.push([k,it])}
     body=`<div class="card agenda">${days.map(([k,it])=>`<h3 style="text-transform:capitalize">${fmtLong(k)}</h3><div style="display:grid;gap:4px">${it.map(chip).join('')}</div>`).join('')||'<div class="empty">Nessun elemento nei prossimi 30 giorni.</div>'}</div>`}
   else{const n=C.mode==='day'?1:7,days=[...Array(n)].map((_,i)=>addD(from,i)),H0=CAL_H0,H1=CAL_H1;
     const head=`<div></div>`+days.map(k=>`<div class="wh ${k===today()?'now':''}" data-a="goday" data-v="${k}">${DSH[dowI(k)]}<b><span class="dn">${pd(k).getDate()}</span></b></div>`).join('');
-    const allday=`<div class="hlab" style="transform:none;height:auto;padding-top:9px;font-size:10px">giorno</div>`+days.map(k=>`<div class="wad" data-day="${k}">${items.filter(x=>x.date===k&&!x.from).map(chip).join('')}</div>`).join('');
+    const allday=`<div class="hlab" style="transform:none;height:auto;padding-top:9px;font-size:10px">giorno</div>`+days.map(k=>`<div class="wad" data-day="${k}">${items.filter(x=>x.date===k&&!x.from).sort(corder).map(chip).join('')}</div>`).join('');
     const labels=`<div>${[...Array(H1-H0)].map((_,i)=>`<div class="hlab">${i?pad(H0+i)+':00':''}</div>`).join('')}</div>`;
     const nowM=new Date().getHours()*60+new Date().getMinutes();
     const cols=days.map(k=>{const ev=items.filter(x=>x.date===k&&x.from).map(x=>({...x,s:tmin(x.from),e:Math.max(tmin(x.to)||tmin(x.from)+60,tmin(x.from)+20)})).sort((a,b)=>a.s-b.s);
       const lanes=[];ev.forEach(x=>{let l=lanes.findIndex(end=>end<=x.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=x.e;x.l=l});const nl=Math.max(1,lanes.length);
-      const blocks=ev.map(x=>{const top=Math.max(0,(x.s-H0*60)/60*48),hgt=Math.max(20,(x.e-x.s)/60*48);return `<button class="blk ${x.k==='tasks'?'tk':''} ${x.done?'d':''}" style="--a:${acol(x.a)};top:${top}px;height:${hgt}px;left:calc(${x.l/nl*100}% + 2px);width:calc(${100/nl}% - 4px)" data-open="${x.k}:${esc(x.id)}" ${x.drag?`draggable="true" data-drag="${x.k}:${esc(x.id)}"`:''}>${x.k==='tasks'?'☐ ':''}${esc(x.title)}<small>${esc(x.from)}${x.k==='events'&&x.to?'–'+esc(x.to):''}</small></button>`}).join('');
+      const blocks=ev.map(x=>{const top=Math.max(0,(x.s-H0*60)/60*48),hgt=Math.max(20,(x.e-x.s)/60*48);return `<button class="blk ${ckind(x)==='ev'?'':'tk'} ${x.done?'d':''}" style="--a:${ccol(x.a)};top:${top}px;height:${hgt}px;left:calc(${x.l/nl*100}% + 2px);width:calc(${100/nl}% - 4px)" data-open="${x.k}:${esc(x.id)}" ${x.drag?`draggable="true" data-drag="${x.k}:${esc(x.id)}"`:''}>${cico(x)?cico(x)+' ':''}${esc(x.title)}<small>${esc(x.from)}${x.k==='events'&&x.to?'–'+esc(x.to):''}</small></button>`}).join('');
       return `<div class="hcol" data-day="${k}" data-hcol="1">${[...Array(H1-H0)].map(()=>'<div class="hl"></div>').join('')}${blocks}${k===today()&&nowM>H0*60&&nowM<H1*60?`<div class="nowline" style="top:${(nowM-H0*60)/60*CAL_HPX}px"></div>`:''}</div>`}).join('');
     body=`<div class="calwrap"><div class="week" style="--n:${n}">${head}${allday}</div><div class="tgrid" id="tgrid"><div class="week" style="--n:${n}">${labels}${cols}</div></div></div>`}
   return `<div class="cal-top"><div class="seg">${[['day','Giorno'],['week','Settimana'],['month','Mese'],['agenda','Agenda']].map(([k,l])=>`<button data-a="cmode" data-v="${k}" class="${C.mode===k?'on':''}">${l}</button>`).join('')}</div>
    <button class="ibtn" data-a="cnav" data-v="-1" aria-label="Precedente">‹</button><button class="ibtn" data-a="cnav" data-v="0">Oggi</button><button class="ibtn" data-a="cnav" data-v="1" aria-label="Successivo">›</button><b>${esc(title)}</b></div>
-  <div class="tools"><div class="chips">${Object.entries(AREA).map(([k,[n]])=>`<button data-a="carea" data-v="${k}" class="${C.areas.has(k)?'on':''}">${adot(k)}${n}</button>`).join('')}</div>${whoChips(C.who,'cwho')}</div>
-  ${body}<p class="muted small" style="margin-top:10px">Clicca su un giorno o su un orario per creare. Trascina per spostare: cambia la scadenza anche nelle Attività. ☐ = attività da completare.</p>`;
+  <div class="tools"><div class="chips">${Object.entries(AREA).map(([k,[n]])=>`<button data-a="carea" data-v="${k}" class="${C.areas.has(k)?'on':''}"><span class="ad" style="--a:${ccol(k)}"></span>${n}</button>`).join('')}</div>${whoChips(C.who,'cwho')}</div>
+  ${body}<div class="clegend"><span><i class="lg-ev"></i>Appuntamento</span><span><b>○</b>Attività</span><span><b>⚑</b>Scadenza</span><span><b>☎</b>Follow-up</span><span><b>✎</b>Pubblicazione</span><span><b>↻</b>Routine</span></div>
+  <p class="muted small" style="margin-top:6px">Clicca su un giorno o su un orario per creare. Trascina per spostare: cambia la scadenza anche nelle Attività.</p>`;
 }
 
 /* ---------- Property (CRM) ---------- */

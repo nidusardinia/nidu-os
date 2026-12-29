@@ -241,3 +241,47 @@ html.folded #deskbox{display:none}
 .bnav .fab{display:flex;align-items:center;justify-content:center;padding:0;min-height:48px}
 .bnav .fab span{margin:0!important;width:50px;height:50px;display:flex!important;align-items:center;justify-content:center;font-size:0!important;line-height:0;box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .bnav .fab svg{width:22px;height:22px;stroke:#fff;stroke-width:2.4;stroke-linecap:round;fill:none;display:block}
+
+/* ---------- calendario colorato: appuntamenti / promemoria / routine ---------- */
+.ci{display:flex;align-items:center;gap:4px;min-width:0}
+.ci .ctx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ci .ctm{font-weight:600;flex:none;font-variant-numeric:tabular-nums}
+.ci .cic{flex:none;width:1.1em;text-align:center;font-weight:700;color:var(--a)}
+/* appuntamento: blocco pieno, colore vivo */
+.ci.c-ev{background:var(--a);color:#fff;box-shadow:none;font-weight:600;border-radius:6px}
+.ci.c-ev .ctm{opacity:.9}
+/* promemoria: niente riempimento, icona colorata (come le attività di Google Calendar) */
+.ci.c-rem{background:transparent;box-shadow:none;color:var(--ink);border-radius:6px}
+@media(hover:hover){.ci.c-rem:hover{background:color-mix(in srgb,var(--a) 12%,transparent)}}
+.ci.c-rem .ctm{color:var(--a)}
+/* routine: discreta */
+.ci.c-rt{background:transparent;box-shadow:none;color:var(--mut);font-size:11.5px}
+.ci.c-rt .cic{color:var(--mut);font-weight:400}
+.ci.d .ctx{text-decoration:line-through}.ci.d{opacity:.5;text-decoration:none}
+/* blocchi orari: appuntamento pieno, promemoria con bordo colorato */
+.blk{background:var(--a);color:#fff;border-radius:8px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.blk small{font-weight:400}
+.blk.tk{background:color-mix(in srgb,var(--a) 10%,var(--card));color:var(--ink);border:1.5px solid var(--a);box-shadow:none;font-weight:500}
+/* oggi in evidenza */
+.mgrid .dc.now{background:color-mix(in srgb,var(--amber) 7%,var(--card))}
+.mgrid .dc{transition:background .12s}.mgrid .dc:hover{background:color-mix(in srgb,var(--teal2) 5%,var(--card))}
+.mgrid .dc.out:hover{background:var(--bg)}
+/* filtri area con pallino del colore del calendario */
+.chips .ad{width:10px;height:10px;border-radius:50%;background:var(--a);display:inline-block}
+/* legenda */
+.clegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.clegend span{display:inline-flex;align-items:center;gap:6px}
+.clegend b{color:var(--ink);font-weight:700;width:1em;text-align:center}
+.clegend .lg-ev{width:22px;height:12px;border-radius:4px;background:linear-gradient(90deg,#0B8043 0 25%,#F4511E 25% 50%,#8E24AA 50% 75%,#3F51B5 75%)}
+
+/* telefono, vista mese: come Google Calendar su mobile, segni colorati al posto del testo */
+@media(max-width:600px){
+  .mgrid .dc{min-height:70px;padding:4px 3px}
+  .mgrid .dc .dn{display:table;margin-bottom:1px}
+  .mgrid .dc .ci{display:inline-flex;width:auto;margin:3px 3px 0 0;padding:0;min-height:0;font-size:12px;vertical-align:middle}
+  .mgrid .dc .ci .ctx,.mgrid .dc .ci .ctm{display:none}
+  .mgrid .dc .ci.c-ev{display:block;width:100%;height:7px;border-radius:4px;margin:3px 0 0}
+  .mgrid .dc .ci.c-rem .cic{width:auto;font-size:13px}
+  .mgrid .dc .ci.c-rt{display:none}
+  .mgrid .dc .ci[data-a=goday]{display:block;font-size:10.5px;padding:0;background:none;box-shadow:none;color:var(--mut)}
+}
